@@ -1,14 +1,17 @@
 BUILD_IMG = "yunionos-build-env:latest"
 REGISTRY = "registry.cn-beijing.aliyuncs.com/yunionio"
 BUILD_ROOT_VERSION = "2021.08.2"
-BUILD_ROOT_IMG = $(REGISTRY)/buildroot:$(BUILD_ROOT_VERSION)-0
+BUILD_ROOT_IMG = buildroot:latest
 
 BUILD_ROOT_OUTPUT_DIR = $(CURDIR)/output
 BUILD_ROOT_OUTPUT_DIR_ARM64 = $(CURDIR)/output_arm64
+BUILD_ROOT_OUTPUT_DIR_RISCV = $(CURDIR)/output_riscv
 BUNDLE_OUTPUT_DIR = $(CURDIR)/output_bundle
 BUNDLE_OUTPUT_DIR_VM = $(CURDIR)/output_bundle_vm
 BUNDLE_OUTPUT_DIR_ARM64 = $(CURDIR)/output_bundle_arm64
 BUNDLE_OUTPUT_DIR_ARM64_VM = $(CURDIR)/output_bundle_arm64_vm
+BUNDLE_OUTPUT_DIR_RISCV = $(CURDIR)/output_bundle_riscv
+BUNDLE_OUTPUT_DIR_RISCV_VM = $(CURDIR)/output_bundle_riscv_vm
 
 KERNEL_5_14_15_RPM ?= kernel-ml-5.14.15-1.el7.elrepo.x86_64.rpm
 
@@ -59,6 +62,9 @@ docker-buildroot:
 docker-buildroot-arm64:
 	TARGET_ARCH=aarch64 ./scripts/buildroot-run.sh make
 
+docker-buildroot-riscv:
+	TARGET_ARCH=riscv64 ./scripts/buildroot-run.sh make
+
 BUNDLE_BM_CMD = ./bin/mosbundle -f ./firmware-bnx2x_20210315-3_all.deb  -r ./remove_files_list.txt
 
 BUNDLE_VM_CMD = ./bin/mosbundle -r ./vm_remove_files_list.txt -m ./vm_etc_modules
@@ -80,6 +86,9 @@ docker-bundle:
 
 docker-bundle-arm64:
 	TARGET_ARCH=aarch64 ./scripts/bundle-run.sh
+
+docker-bundle-riscv64:
+	TARGET_ARCH=riscv ./scripts/bundle-run.sh
 
 docker-bundle-vm-x86_64:
 	FOR_VM=true ./scripts/bundle-run.sh
@@ -116,6 +125,8 @@ docker-yunionos-image-vm:
 		-t $(REGISTRY)/yunionos:$(YUNIONOS_VERSION_VM) -f ./Dockerfile.yunionos-vm .
 
 docker-yunionos-image-all: docker-buildroot docker-buildroot-arm64 docker-bundle-all docker-yunionos-image docker-yunionos-image-vm
+
+docker-yunionos-image-riscv: docker-buildroot-riscv
 
 extract-bundle-rootfs:
 	sudo make -C images extract-bundle-rootfs-amd64

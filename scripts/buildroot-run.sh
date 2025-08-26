@@ -23,7 +23,7 @@ set -e
 
 BUILDROOT_VERSION=2021.08.2
 BUILDROOT_DIR=/root/buildroot
-BUILDROOT_IMG="registry.cn-beijing.aliyuncs.com/yunionio/buildroot:$BUILDROOT_VERSION-0"
+BUILDROOT_IMG=buildroot:latest
 TARGET_ARCH=${TARGET_ARCH:-x86_64}
 OUTPUT_DIR=/buildroot_output
 OUTPUT_HOST_DIR=output
@@ -33,6 +33,11 @@ BUILDROOT_CONFIG=rootfs-x86_64.$BUILDROOT_VERSION-0.conf
 if [ $TARGET_ARCH == "aarch64" ]; then
     BUILDROOT_CONFIG=rootfs-aarch64.$BUILDROOT_VERSION-0.conf
     OUTPUT_HOST_DIR=output_arm64
+fi
+
+if [ $TARGET_ARCH == "riscv64" ]; then
+#    BUILDROOT_CONFIG=rootfs-riscv64.$BUILDROOT_VERSION-0.conf
+    OUTPUT_HOST_DIR=output_riscv
 fi
 
 mkdir -p $OUTPUT_HOST_DIR
