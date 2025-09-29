@@ -11,6 +11,10 @@ if [ $TARGET_ARCH == aarch64 ]; then
     rule=bundle-pxe-arm64
 fi
 
+if [ $TARGET_ARCH == riscv64 ]; then
+    rule=bundle-pxe-riscv64
+fi
+
 if [ $FOR_VM == "true" ]; then
     rule="$rule-vm"
 fi

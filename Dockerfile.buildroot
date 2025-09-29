@@ -1,6 +1,6 @@
 # ref: https://github.com/AdvancedClimateSystems/docker-buildroot/blob/master/Dockerfile
 
-FROM ubuntu:18.04
+FROM ubuntu:questing
 
 ENV DEBIAN_FRONTEND=noninteractive
 
@@ -26,7 +26,7 @@ RUN apt-get update && \
     whois \
     patch \
     perl \
-    python \
+    python3 \
     rsync \
     sed \
     tar \
@@ -35,6 +35,7 @@ RUN apt-get update && \
     wget \
     bison \
     flex \
+    file \
     libssl-dev \
     libfdt-dev
 

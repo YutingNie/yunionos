@@ -35,6 +35,12 @@ if [ $TARGET_ARCH == "aarch64" ]; then
     OUTPUT_HOST_DIR=output_arm64
 fi
 
+
+if [ $TARGET_ARCH == "riscv64" ]; then
+    BUILDROOT_CONFIG=rootfs-riscv64.$BUILDROOT_VERSION-0.conf
+    OUTPUT_HOST_DIR=output_riscv64
+fi
+
 mkdir -p $OUTPUT_HOST_DIR
 
 HOST_BUILDROOT_CONF_DIR=$(pwd)/rootfs/buildroot_conf
