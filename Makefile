@@ -1,7 +1,7 @@
 BUILD_IMG = "yunionos-build-env:latest"
 REGISTRY = "registry.cn-beijing.aliyuncs.com/yunionio"
 BUILD_ROOT_VERSION = "2021.08.2"
-BUILD_ROOT_IMG = buildroot:latest
+BUILD_ROOT_IMG = $(REGISTRY)/buildroot:$(BUILD_ROOT_VERSION)-0
 
 BUILD_ROOT_OUTPUT_DIR = $(CURDIR)/output
 BUILD_ROOT_OUTPUT_DIR_ARM64 = $(CURDIR)/output_arm64
@@ -10,8 +10,8 @@ BUNDLE_OUTPUT_DIR = $(CURDIR)/output_bundle
 BUNDLE_OUTPUT_DIR_VM = $(CURDIR)/output_bundle_vm
 BUNDLE_OUTPUT_DIR_ARM64 = $(CURDIR)/output_bundle_arm64
 BUNDLE_OUTPUT_DIR_ARM64_VM = $(CURDIR)/output_bundle_arm64_vm
-BUNDLE_OUTPUT_DIR_RISCV = $(CURDIR)/output_bundle_riscv
-BUNDLE_OUTPUT_DIR_RISCV_VM = $(CURDIR)/output_bundle_riscv_vm
+BUNDLE_OUTPUT_DIR_RISCV64 = $(CURDIR)/output_bundle_riscv
+BUNDLE_OUTPUT_DIR_RISCV64_VM = $(CURDIR)/output_bundle_riscv_vm
 
 KERNEL_5_14_15_RPM ?= kernel-ml-5.14.15-1.el7.elrepo.x86_64.rpm
 
@@ -27,6 +27,8 @@ KERNEL_AMD64_5_DEB ?= linux-image-5.19.0-0.deb11.2-amd64_5.19.11-1~bpo11+1_amd64
 KERNEL_ARM_6_DEB ?= linux-image-6.1.0-13-arm64_6.1.55-1_arm64.deb
 
 KERNEL_AMD64_6_DEB ?= linux-image-6.1.0-13-amd64_6.1.55-1_amd64.deb
+
+KERNEL_RISCV64_DEB = linux-image-6.12.48+deb13-riscv64_6.12.48-1_riscv64.deb
 
 # download-kernel-rpm:
 # 	wget -c https://mirror.rackspace.com/elrepo/kernel/el7/x86_64/RPMS/$(KERNEL_5_14_15_RPM)
@@ -46,7 +48,11 @@ download-kernel-arm-6-deb:
 download-kernel-amd64-6-deb:
 	wget -c https://mirrors.aliyun.com/debian/pool/main/l/linux-signed-amd64/$(KERNEL_AMD64_6_DEB)
 
-download-kernel-6-deb: download-kernel-arm-6-deb download-kernel-amd64-6-deb
+download-kernel-riscv64-deb:
+	# waiting for offical linux-image-riscv64.deb package
+	wget -c https://debian.grena.ge/debian/pool/main/l/linux/$(KERNEL_RISCV64_DEB)
+	
+download-kernel-6-deb: download-kernel-arm-6-deb download-kernel-amd64-6-deb download-kernel-riscv64-deb
 
 pxelinux-update:
 	DOCKER_BUILDKIT=1 docker build -f Dockerfile.pxelinux --output ./pxelinux .
@@ -62,7 +68,7 @@ docker-buildroot:
 docker-buildroot-arm64:
 	TARGET_ARCH=aarch64 ./scripts/buildroot-run.sh make
 
-docker-buildroot-riscv:
+docker-buildroot-riscv64:
 	TARGET_ARCH=riscv64 ./scripts/buildroot-run.sh make
 
 BUNDLE_BM_CMD = ./bin/mosbundle -f ./firmware-bnx2x_20210315-3_all.deb  -r ./remove_files_list.txt
@@ -81,6 +87,9 @@ bundle-pxe-arm64:
 bundle-pxe-arm64-vm:
 	ARCH=aarch64 $(BUNDLE_VM_CMD) ./output_arm64/images/rootfs.tar ./$(KERNEL_ARM_6_DEB) $(BUNDLE_OUTPUT_DIR_ARM64_VM) pxe
 
+bundle-pxe-riscv64:
+	ARCH=riscv64 $(BUNDLE_BM_CMD) ./output_riscv64/images/rootfs.tar ./$(KERNEL_RISCV64_DEB) $(BUNDLE_OUTPUT_DIR_RISCV64) pxe
+
 docker-bundle:
 	./scripts/bundle-run.sh
 
@@ -88,7 +97,7 @@ docker-bundle-arm64:
 	TARGET_ARCH=aarch64 ./scripts/bundle-run.sh
 
 docker-bundle-riscv64:
-	TARGET_ARCH=riscv ./scripts/bundle-run.sh
+	TARGET_ARCH=riscv64 ./scripts/bundle-run.sh
 
 docker-bundle-vm-x86_64:
 	FOR_VM=true ./scripts/bundle-run.sh
@@ -98,7 +107,7 @@ docker-bundle-vm-arm64:
 
 docker-bundle-vm: docker-bundle-vm-x86_64 docker-bundle-vm-arm64
 
-docker-bundle-all: docker-bundle docker-bundle-arm64 docker-bundle-vm
+docker-bundle-all: docker-bundle docker-bundle-arm64 docker-bundle-riscv64 docker-bundle-vm
 
 bundle-iso:
 	./bin/mosbundle -e ./extra_modules ./output/images/rootfs.tar ./$(KERNEL_5_14_15_RPM) $(BUNDLE_OUTPUT_DIR) iso
@@ -117,16 +126,14 @@ YUNIONOS_VERSION = "v3.10.12-20240905.0"
 YUNIONOS_VERSION_VM = $(YUNIONOS_VERSION)-vm
 
 docker-yunionos-image:
-	docker buildx build --platform linux/arm64,linux/amd64 --push \
+	docker buildx build --platform linux/arm64,linux/amd64,linux/riscv64 --push \
 		-t $(REGISTRY)/yunionos:$(YUNIONOS_VERSION) -f ./Dockerfile.yunionos .
 
 docker-yunionos-image-vm:
 	docker buildx build --platform linux/arm64,linux/amd64 --push \
 		-t $(REGISTRY)/yunionos:$(YUNIONOS_VERSION_VM) -f ./Dockerfile.yunionos-vm .
 
-docker-yunionos-image-all: docker-buildroot docker-buildroot-arm64 docker-bundle-all docker-yunionos-image docker-yunionos-image-vm
-
-docker-yunionos-image-riscv: docker-buildroot-riscv
+docker-yunionos-image-all: docker-buildroot docker-buildroot-arm64 docker-buildroot-riscv64 docker-bundle-all docker-yunionos-image docker-yunionos-image-vm
 
 extract-bundle-rootfs:
 	sudo make -C images extract-bundle-rootfs-amd64
